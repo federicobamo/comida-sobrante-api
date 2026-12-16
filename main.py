@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from auth import router as auth_router
 from comercios import router as comercios_router
 from db import get_conexion
 
@@ -8,12 +9,13 @@ app = FastAPI(title="Comida Sobrante API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8081"],
+    allow_origins=["http://localhost:8081", "http://127.0.0.1:8081"],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
 app.include_router(comercios_router)
+app.include_router(auth_router)
 
 
 @app.get("/")
@@ -45,5 +47,3 @@ def salud_db():
     with get_conexion() as conexion:
         fila = conexion.execute("SELECT COUNT(*) AS negocios FROM negocio").fetchone()
     return {"base_de_datos": "conectada", "negocios": fila["negocios"]}
-
-

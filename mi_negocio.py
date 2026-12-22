@@ -78,10 +78,17 @@ def mis_negocios(usuario: dict = Depends(usuario_actual)):
     with get_conexion() as conexion:
         negocios = conexion.execute(
             """
-            SELECT id, nombre, tipo, direccion
-            FROM negocio
-            WHERE propietario_id = %s AND activo
-            ORDER BY nombre
+            SELECT n.id, n.nombre, n.tipo, n.direccion,
+                   round(avg(c.estrellas), 1) AS calificacion,
+                   count(c.estrellas) AS calificaciones
+            FROM negocio n
+                     LEFT JOIN bolsa b        ON b.negocio_id = n.id
+                     LEFT JOIN publicacion p  ON p.bolsa_id = b.id
+                     LEFT JOIN reserva r      ON r.publicacion_id = p.id
+                     LEFT JOIN calificacion c ON c.reserva_id = r.id
+            WHERE n.propietario_id = %s AND n.activo
+            GROUP BY n.id
+            ORDER BY n.nombre
             """,
             (usuario["id"],),
         ).fetchall()

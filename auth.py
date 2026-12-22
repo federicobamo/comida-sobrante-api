@@ -52,7 +52,7 @@ def registro(datos: RegistroEntrada):
 def login(datos: LoginEntrada):
     with get_conexion() as conexion:
         usuario = conexion.execute(
-            "SELECT id, nombre, email, password_hash FROM usuario WHERE email = %s",
+            "SELECT id, nombre, email, password_hash, version_sesion FROM usuario WHERE email = %s",
             (datos.email.lower(),),
         ).fetchone()
 
@@ -60,25 +60,36 @@ def login(datos: LoginEntrada):
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos.")
 
     del usuario["password_hash"]
-    return {"token": crear_token(usuario["id"]), "usuario": usuario}
+    version = usuario.pop("version_sesion")
+    return {"token": crear_token(usuario["id"], version), "usuario": usuario}
 
 
 def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(bearer)):
     if credenciales is None:
         raise HTTPException(status_code=401, detail="Falta el token.")
 
-    usuario_id = leer_token(credenciales.credentials)
-    if usuario_id is None:
+    token = leer_token(credenciales.credentials)
+    if token is None:
         raise HTTPException(status_code=401, detail="El token no es válido o ya venció.")
 
     with get_conexion() as conexion:
         usuario = conexion.execute(
-            "SELECT id, nombre, email FROM usuario WHERE id = %s",
-            (usuario_id,),
+            """
+            SELECT id, nombre, email, telefono,
+                   correo_confirmado_en IS NOT NULL AS correo_confirmado,
+                   version_sesion
+            FROM usuario
+            WHERE id = %s
+            """,
+            (token["usuario_id"],),
         ).fetchone()
 
     if usuario is None:
         raise HTTPException(status_code=401, detail="La cuenta ya no existe.")
+
+    # Si se cerraron las sesiones después de crear este token, su versión quedó vieja
+    if token["version"] != usuario.pop("version_sesion"):
+        raise HTTPException(status_code=401, detail="Tu sesión se cerró. Iniciá sesión de nuevo.")
     return usuario
 
 

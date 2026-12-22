@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from auth import router as auth_router
 from comercios import router as comercios_router
+from cuenta import router as cuenta_router
 from db import get_conexion
 from favoritos import router as favoritos_router
 from mi_negocio import router as mi_negocio_router
@@ -26,6 +27,7 @@ app.include_router(mi_negocio_router)
 app.include_router(favoritos_router)
 app.include_router(recuperacion_router)
 app.include_router(publicaciones_router)
+app.include_router(cuenta_router)
 
 
 @app.get("/")
